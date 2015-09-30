@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 import javax.annotation.Nonnull;
+import android.util.Log;
 
 /**
  * A place to store the currently composing word with information such as adjacent key codes as well
@@ -262,20 +263,28 @@ public final class WordComposer {
         int cursorPos = mCursorPositionWithinWord;
         // TODO: Don't make that copy. We can do this directly from mTypedWordCache.
         final int[] codePoints = StringUtils.toCodePointArray(mTypedWordCache);
-        if (expectedMoveAmount >= 0) {
-            // Moving the cursor forward for the expected amount or until the end of the word has
-            // been reached, whichever comes first.
-            while (actualMoveAmountWithinWord < expectedMoveAmount && cursorPos < mCodePointSize) {
-                actualMoveAmountWithinWord += Character.charCount(codePoints[cursorPos]);
-                ++cursorPos;
+        try{
+            if (expectedMoveAmount >= 0) {
+                // Moving the cursor forward for the expected amount or until the end of the word has
+                // been reached, whichever comes first.
+                while (actualMoveAmountWithinWord < expectedMoveAmount && cursorPos < mCodePointSize) {
+                    actualMoveAmountWithinWord += Character.charCount(codePoints[cursorPos]);
+                    ++cursorPos;
+                }
+            } else {
+                // Moving the cursor backward for the expected amount or until the start of the word
+                // has been reached, whichever comes first.
+                while (actualMoveAmountWithinWord > expectedMoveAmount && cursorPos > 0) {
+                    --cursorPos;
+                    actualMoveAmountWithinWord -= Character.charCount(codePoints[cursorPos]);
+                }
             }
-        } else {
-            // Moving the cursor backward for the expected amount or until the start of the word
-            // has been reached, whichever comes first.
-            while (actualMoveAmountWithinWord > expectedMoveAmount && cursorPos > 0) {
-                --cursorPos;
-                actualMoveAmountWithinWord -= Character.charCount(codePoints[cursorPos]);
-            }
+        }catch (ArrayIndexOutOfBoundsException e){
+            e.printStackTrace();
+            Log.d("WordComposer","ArrayIndexOutOfBoundsException in moveCursorByAndReturnIfInsideComposingWord"
+				+ " mTypedWordCache :" +mTypedWordCache
+				+ " mCursorPositionWithinWord" +mCursorPositionWithinWord);
+            return false;
         }
         // If the actual and expected amounts differ, we crossed the start or the end of the word
         // so the result would not be inside the composing word.
